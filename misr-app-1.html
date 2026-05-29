@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MISR — Discover Egypt</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css"/>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300&family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+::-webkit-scrollbar{display:none}
+body{background:#0A0A0A;color:#F5F0E8;font-family:'Cormorant Garamond',serif;min-height:100vh}
+#app{max-width:430px;margin:0 auto;position:relative;min-height:100vh}
+canvas#bg{position:fixed;inset:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#ui{position:relative;z-index:1}
+.header{padding:20px 24px 14px;position:sticky;top:0;z-index:100;background:linear-gradient(180deg,rgba(10,10,10,.97) 65%,transparent);display:flex;justify-content:space-between;align-items:center;backdrop-filter:blur(6px)}
+.app-name{font-size:28px;font-weight:300;letter-spacing:6px;color:#C9A84C}
+.app-tag{font-size:10px;letter-spacing:3px;color:#555;text-transform:uppercase;margin-top:2px}
+.lang-btn{background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.4);color:#C9A84C;padding:7px 15px;border-radius:20px;font-size:13px;cursor:pointer;font-family:inherit}
+.hero{margin:0 20px 18px;border-radius:20px;overflow:hidden;position:relative;height:150px;background:linear-gradient(135deg,rgba(26,10,0,.92) 0%,rgba(61,31,0,.92) 50%,rgba(201,168,76,.1) 100%);border:1px solid rgba(201,168,76,.2)}
+.hero-inner{padding:22px;position:relative;z-index:1}
+.hero-emoji{font-size:26px;margin-bottom:6px}
+.hero-line1{font-size:20px;font-weight:300}
+.hero-line2{font-size:20px;font-style:italic;color:#C9A84C}
+.hero-glyph{position:absolute;right:18px;top:50%;transform:translateY(-50%);font-size:58px;opacity:.1}
+.search-wrap{padding:0 20px 14px}
+.search-box{width:100%;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:14px;padding:11px 14px 11px 42px;color:#F5F0E8;font-size:13px;font-family:inherit;outline:none}
+.search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);font-size:15px;pointer-events:none}
+.tabs{display:flex;padding:0 20px 16px;gap:8px}
+.tab{flex:1;padding:9px 6px;border-radius:12px;border:none;background:rgba(255,255,255,.06);color:#888;font-family:inherit;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;transition:all .2s}
+.tab.active{background:#C9A84C;color:#0A0A0A;font-weight:700}
+.content{padding:0 20px 100px}
+.filter-row{display:flex;gap:6px;overflow-x:auto;padding-bottom:12px;margin-bottom:14px}
+.filter-btn{padding:5px 13px;border-radius:20px;background:rgba(0,0,0,.5);border:1px solid rgba(255,255,255,.1);color:#888;font-size:12px;white-space:nowrap;font-family:inherit;cursor:pointer;transition:all .2s}
+.filter-btn.active{background:rgba(201,168,76,.2);border-color:#C9A84C;color:#C9A84C}
+.section-label{font-size:10px;letter-spacing:3px;color:#444;text-transform:uppercase;margin-bottom:14px}
+.card{border-radius:18px;overflow:hidden;border:1px solid rgba(255,255,255,.07);backdrop-filter:blur(6px);cursor:pointer;transition:transform .25s,box-shadow .25s;margin-bottom:14px}
+.card:hover{transform:translateY(-3px);box-shadow:0 16px 36px rgba(0,0,0,.6)}
+.card-body{padding:16px;display:flex;gap:14px;align-items:flex-start}
+.card-icon{width:54px;height:54px;border-radius:13px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px}
+.card-title{font-size:17px;font-weight:400;margin-bottom:2px;line-height:1.3}
+.card-sub{font-size:11px;color:#666;margin-bottom:7px}
+.card-desc{font-size:12px;color:#888;line-height:1.55;margin-bottom:9px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.card-meta{display:flex;gap:10px;align-items:center}
+.card-footer{padding:9px 16px;border-top:1px solid rgba(255,255,255,.04);display:flex;justify-content:space-between}
+.detail-hero{height:150px;display:flex;align-items:center;justify-content:center;font-size:65px}
+.detail-body{padding:20px}
+.detail-title{font-size:25px;font-weight:300;margin-bottom:3px;line-height:1.2}
+.detail-sub{font-size:12px;color:#666;margin-bottom:12px}
+.about-box{background:rgba(255,255,255,.03);border-radius:12px;padding:12px 14px;margin-bottom:14px;border:1px solid rgba(255,255,255,.06)}
+.about-label{font-size:10px;color:#444;letter-spacing:2px;text-transform:uppercase;margin-bottom:7px}
+.about-text{font-size:13px;color:#b0aaa0;line-height:1.7}
+.stats-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.stat-box{background:rgba(255,255,255,.04);border-radius:11px;padding:10px 12px;border:1px solid rgba(255,255,255,.06)}
+.stat-label{font-size:9px;color:#444;margin-bottom:3px;letter-spacing:1px;text-transform:uppercase}
+.stat-val{font-size:13px}
+.gold-btn{width:100%;padding:13px;border-radius:16px;border:none;background:#C9A84C;color:#0A0A0A;font-size:14px;font-family:inherit;font-weight:700;cursor:pointer;margin-top:14px}
+.back-btn{background:none;border:none;color:#C9A84C;font-size:14px;cursor:pointer;margin-bottom:16px;font-family:inherit;padding:0}
+/* Map */
+#map-container{border-radius:18px;overflow:hidden;border:1px solid rgba(201,168,76,.25);position:relative}
+#map{height:420px;width:100%}
+#gps-btn{position:absolute;bottom:80px;right:12px;z-index:1000;width:52px;height:52px;border-radius:14px;background:#1a1a2e;border:2px solid #C9A84C;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.6);display:flex;align-items:center;justify-content:center;font-size:22px;transition:all .2s}
+#gps-btn:hover{background:#C9A84C}
+#map-hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);z-index:1000;background:rgba(10,10,10,.85);border:1px solid rgba(201,168,76,.4);color:#C9A84C;font-size:11px;padding:6px 14px;border-radius:20px;white-space:nowrap;pointer-events:none;backdrop-filter:blur(4px)}
+.map-popup{margin-top:12px;border-radius:16px;overflow:hidden;backdrop-filter:blur(8px)}
+.popup-head{padding:14px 16px 10px;display:flex;gap:12px;align-items:flex-start}
+.popup-icon{width:50px;height:50px;border-radius:12px;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:24px}
+.popup-close{background:none;border:none;color:#666;font-size:18px;cursor:pointer;line-height:1;padding:0 2px;margin-left:auto;flex-shrink:0}
+.route-bar{margin:0 14px 10px;border-radius:10px;background:rgba(201,168,76,.1);border:1px solid rgba(201,168,76,.3);padding:10px 14px;display:flex;justify-content:space-around}
+.route-val{font-size:16px;font-weight:700;text-align:center}
+.route-lbl{font-size:10px;color:#666;text-align:center}
+.popup-actions{padding:0 14px 14px;display:flex;gap:8px}
+.popup-btn{flex:1;padding:9px 0;border-radius:10px;border:none;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit}
+.leaflet-tile{filter:invert(1) hue-rotate(180deg) brightness(0.75) contrast(0.85) saturate(0.5)!important}
+.leaflet-container{font-family:inherit!important}
+.leaflet-control-attribution{font-size:9px!important;background:rgba(0,0,0,.5)!important;color:#555!important}
+.leaflet-control-attribution a{color:#777!important}
+.leaflet-bar a{background:#1e1e2e!important;color:#C9A84C!important;border-color:#333!important}
+.leaflet-bar a:hover{background:#2a2a3e!important}
+.leaflet-control-zoom{border:1px solid #333!important;border-radius:10px!important;overflow:hidden}
+.footer{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:linear-gradient(0deg,rgba(10,10,10,.97) 80%,transparent);padding:16px 24px 20px;text-align:center;pointer-events:none;z-index:50}
+.footer-txt{font-size:9px;color:#1e1e1e;letter-spacing:2px;text-transform:uppercase}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="bg"></canvas>
+<div id="ui">
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="app-name" id="app-name">MISR</div>
+      <div class="app-tag" id="app-tag">Discover Egypt</div>
+    </div>
+    <button class="lang-btn" id="lang-btn" onclick="toggleLang()">عربي</button>
+  </div>
+
+  <!-- Hero -->
+  <div class="hero">
+    <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 65% 50%,rgba(201,168,76,.1) 0%,transparent 70%)"></div>
+    <div class="hero-inner">
+      <div class="hero-emoji">🏛️ 🌴 🐠</div>
+      <div class="hero-line1" id="hero1">3,000 Years of</div>
+      <div class="hero-line2" id="hero2">living history</div>
+    </div>
+    <div class="hero-glyph">𓅃</div>
+  </div>
+
+  <!-- Search -->
+  <div class="search-wrap">
+    <div style="position:relative">
+      <span class="search-icon">🔍</span>
+      <input class="search-box" id="search" placeholder="Search places, cities..." oninput="onSearch()"/>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" id="tab-explore" onclick="switchTab('explore')">🗺️ <span id="t-explore">Explore</span></button>
+    <button class="tab" id="tab-restaurants" onclick="switchTab('restaurants')">🍽️ <span id="t-restaurants">Restaurants</span></button>
+    <button class="tab" id="tab-map" onclick="switchTab('map')">📍 <span id="t-map">Map</span></button>
+  </div>
+
+  <!-- Content -->
+  <div class="content">
+    <!-- EXPLORE -->
+    <div id="view-explore">
+      <div class="filter-row" id="place-filters"></div>
+      <div class="section-label" id="explore-label">Featured Destinations</div>
+      <div id="places-list"></div>
+    </div>
+
+    <!-- PLACE DETAIL -->
+    <div id="view-place-detail" class="hidden">
+      <button class="back-btn" onclick="backToExplore()">← Back</button>
+      <div id="place-detail-card"></div>
+    </div>
+
+    <!-- RESTAURANTS -->
+    <div id="view-restaurants" class="hidden">
+      <div class="filter-row" id="rest-filters"></div>
+      <div class="section-label" id="rest-label">Restaurants</div>
+      <div id="rests-list"></div>
+    </div>
+
+    <!-- REST DETAIL -->
+    <div id="view-rest-detail" class="hidden">
+      <button class="back-btn" onclick="backToRests()">← Back</button>
+      <div id="rest-detail-card"></div>
+    </div>
+
+    <!-- MAP -->
+    <div id="view-map" class="hidden">
+      <div class="filter-row" id="map-filters"></div>
+      <div id="map-container">
+        <div id="map"></div>
+        <button id="gps-btn" onclick="locateMe()" title="My Location">📍</button>
+        <div id="map-hint">📍 اضغط لتحديد موقعك · Tap to locate me</div>
+      </div>
+      <div id="map-popup-wrap"></div>
+      <div id="map-status" style="margin-top:8px;font-size:11px;color:#444;text-align:center"></div>
+    </div>
+  </div>
+
+  <div class="footer"><div class="footer-txt" id="footer-txt">MISR — Discover Egypt</div></div>
+</div>
+</div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+
+const places = [
+  {id:1,name:"The Great Pyramids",arabic:"أهرامات الجيزة",region:"Cairo",rating:4.9,visitors:"14M+",image:"🔺",price:"200 EGP",hours:"8AM–5PM",color:"#C9A84C",lat:29.9792,lng:31.1342,
+   en:"The last surviving wonder of the ancient world — three monumental pyramids built 4,500 years ago on the Giza plateau alongside the Great Sphinx.",
+   ar:"آخر عجائب الدنيا السبع الباقية — ثلاثة أهرامات ضخمة بُنيت منذ 4500 عام على هضبة الجيزة بجوار أبو الهول."},
+  {id:2,name:"The Great Sphinx",arabic:"أبو الهول",region:"Cairo",rating:4.9,visitors:"12M+",image:"🦁",price:"200 EGP",hours:"8AM–5PM",color:"#D4A843",lat:29.9753,lng:31.1376,
+   en:"A colossal limestone statue with a lion's body and human head, carved circa 2500 BC. Standing 20 metres tall it guards the Giza necropolis.",
+   ar:"تمثال ضخم من الحجر الجيري بجسم أسد ورأس إنسان، نُحت حوالي 2500 ق.م. ارتفاعه 20 متراً ويحرس مقابر الجيزة."},
+  {id:3,name:"Egyptian Museum",arabic:"المتحف المصري",region:"Cairo",rating:4.8,visitors:"3M+",image:"🏛️",price:"200 EGP",hours:"9AM–5PM",color:"#B8860B",lat:30.0478,lng:31.2336,
+   en:"Home to the world's largest collection of ancient Egyptian antiquities — over 120,000 artefacts including Tutankhamun's golden death mask.",
+   ar:"يضم أكبر مجموعة من الآثار المصرية في العالم — أكثر من 120,000 قطعة منها قناع توت عنخ آمون الذهبي."},
+  {id:4,name:"Grand Egyptian Museum",arabic:"المتحف المصري الكبير",region:"Cairo",rating:4.9,visitors:"2M+",image:"🏟️",price:"400 EGP",hours:"9AM–10PM",color:"#C9A84C",lat:29.9874,lng:31.1131,
+   en:"The world's largest archaeological museum opened 2023, overlooking the Giza pyramids with the complete Tutankhamun collection.",
+   ar:"أكبر متحف أثري في العالم افتُتح 2023، يطل على أهرامات الجيزة ويضم مجموعة توت عنخ آمون الكاملة."},
+  {id:5,name:"Khan El Khalili",arabic:"خان الخليلي",region:"Cairo",rating:4.7,visitors:"5M+",image:"🕌",price:"Free",hours:"9AM–11PM",color:"#2D6A4F",lat:30.0477,lng:31.2622,
+   en:"Cairo's vibrant medieval bazaar dating to the 14th century — labyrinthine alleys filled with gold, spices, perfumes and handcrafted souvenirs.",
+   ar:"سوق القاهرة النابض الذي يعود للقرن الرابع عشر — أزقة متشابكة مليئة بالذهب والتوابل والعطور والهدايا."},
+  {id:6,name:"Saladin Citadel",arabic:"قلعة صلاح الدين",region:"Cairo",rating:4.7,visitors:"2M+",image:"🏰",price:"180 EGP",hours:"8AM–4PM",color:"#8B6914",lat:30.0288,lng:31.2598,
+   en:"A medieval Islamic fortress on Muqattam Hill built by Saladin in the 12th century, home to the stunning Mosque of Muhammad Ali.",
+   ar:"حصن إسلامي من العصور الوسطى على تل المقطم بناه صلاح الدين، يضم مسجد محمد علي الرائع."},
+  {id:7,name:"Cairo Tower",arabic:"برج القاهرة",region:"Cairo",rating:4.5,visitors:"1M+",image:"🗼",price:"100 EGP",hours:"9AM–1AM",color:"#4A90D9",lat:30.0459,lng:31.2243,
+   en:"A 187-metre tower on Gezira Island offering 360-degree views of Cairo and the Nile with a revolving restaurant at the top.",
+   ar:"برج ارتفاعه 187 متراً على جزيرة الزمالك يوفر مناظر 360 درجة للقاهرة والنيل مع مطعم دوّار."},
+  {id:8,name:"Al-Azhar Mosque",arabic:"الجامع الأزهر",region:"Cairo",rating:4.8,visitors:"2M+",image:"☪️",price:"Free",hours:"6AM–10PM",color:"#3D8B6A",lat:30.0459,lng:31.2629,
+   en:"One of the world's oldest universities (founded 970 AD) and most important Islamic institutions — a spiritual and cultural landmark.",
+   ar:"واحد من أقدم الجامعات في العالم (تأسس 970م) وأهم المؤسسات الإسلامية — معلم روحي وثقافي."},
+  {id:9,name:"Karnak Temple",arabic:"معبد الكرنك",region:"Luxor",rating:4.9,visitors:"3M+",image:"🏺",price:"220 EGP",hours:"6AM–5:30PM",color:"#E07B39",lat:25.7188,lng:32.6573,
+   en:"The largest ancient religious site in the world — a vast open-air museum of temples built over 2,000 years with 134 massive columns.",
+   ar:"أكبر موقع ديني قديم في العالم — متحف ضخم في الهواء الطلق من المعابد بُني على مدى 2000 عام بـ134 عموداً."},
+  {id:10,name:"Luxor Temple",arabic:"معبد الأقصر",region:"Luxor",rating:4.8,visitors:"2.5M+",image:"🛕",price:"160 EGP",hours:"6AM–9PM",color:"#D4722A",lat:25.6993,lng:32.6392,
+   en:"A grand ancient temple on the east bank of the Nile built around 1400 BC, beautifully lit at night with towering pylons.",
+   ar:"مجمع معبد مصري ضخم على الضفة الشرقية للنيل بُني حوالي 1400 ق.م، مضاء بجمال في الليل."},
+  {id:11,name:"Valley of the Kings",arabic:"وادي الملوك",region:"Luxor",rating:4.9,visitors:"1.8M+",image:"👑",price:"240 EGP",hours:"6AM–4PM",color:"#C26A1A",lat:25.7402,lng:32.6014,
+   en:"Over 60 elaborate tombs carved into limestone cliffs, including Tutankhamun's famous tomb — a journey into pharaonic afterlife beliefs.",
+   ar:"أكثر من 60 مقبرة منحوتة في الصخر منها مقبرة توت عنخ آمون — رحلة إلى معتقدات الفراعنة عن الحياة الآخرة."},
+  {id:12,name:"Hatshepsut Temple",arabic:"معبد حتشبسوت",region:"Luxor",rating:4.8,visitors:"1.2M+",image:"🌄",price:"180 EGP",hours:"6AM–4PM",color:"#BA6010",lat:25.7379,lng:32.6066,
+   en:"A magnificent mortuary temple carved into the cliffs at Deir el-Bahari, built for Egypt's famous female pharaoh.",
+   ar:"معبد جنائزي رائع منحوت في الجرف الصخري في الدير البحري، بُني للفرعونة المصرية الشهيرة."},
+  {id:13,name:"Abu Simbel Temples",arabic:"معابد أبو سمبل",region:"Aswan",rating:5.0,visitors:"700K+",image:"⛩️",price:"360 EGP",hours:"5AM–5PM",color:"#A0522D",lat:22.3372,lng:31.6258,
+   en:"Two massive rock-cut temples by Ramesses II circa 1264 BC — twice a year the sun illuminates the inner sanctum in a solar miracle.",
+   ar:"معبدان ضخمان منحوتان في الصخر لرمسيس الثاني — مرتين في السنة تضيء الشمس الحرم الداخلي في معجزة شمسية."},
+  {id:14,name:"Philae Temple",arabic:"معبد فيلة",region:"Aswan",rating:4.8,visitors:"800K+",image:"🌊",price:"180 EGP",hours:"7AM–4PM",color:"#8B4513",lat:24.0251,lng:32.8847,
+   en:"A stunning island temple dedicated to the goddess Isis, relocated to Agilkia Island. The night sound-and-light show is unmissable.",
+   ar:"معبد جزيرة رائع مكرس للإلهة إيزيس، نُقل إلى جزيرة أجيلكيا. عرض الصوت والضوء الليلي لا يُفوَّت."},
+  {id:15,name:"Aswan High Dam",arabic:"السد العالي",region:"Aswan",rating:4.5,visitors:"600K+",image:"🏗️",price:"30 EGP",hours:"7AM–5PM",color:"#708090",lat:23.9700,lng:32.8779,
+   en:"One of the 20th century's greatest engineering achievements, built 1960–1970 to control Nile flooding and generate hydroelectric power.",
+   ar:"أحد أعظم الإنجازات الهندسية في القرن العشرين، بُني 1960–1970 للتحكم في فيضانات النيل وإنتاج الطاقة."},
+  {id:16,name:"Library of Alexandria",arabic:"مكتبة الإسكندرية",region:"Alexandria",rating:4.8,visitors:"1M+",image:"📚",price:"70 EGP",hours:"10AM–7PM",color:"#1B5E8A",lat:31.2089,lng:29.9092,
+   en:"A modern rebirth of the ancient world's greatest library — a stunning building on the Mediterranean holding 8 million books.",
+   ar:"ولادة جديدة لمكتبة العالم القديم العظيمة — مبنى مذهل على البحر المتوسط يضم 8 ملايين كتاب."},
+  {id:17,name:"Qaitbay Citadel",arabic:"قلعة قايتباي",region:"Alexandria",rating:4.7,visitors:"900K+",image:"🏯",price:"80 EGP",hours:"9AM–5PM",color:"#1565C0",lat:31.2138,lng:29.8853,
+   en:"A 15th-century sea fortress built on the site of the ancient Lighthouse of Alexandria — one of the original Seven Wonders.",
+   ar:"قلعة بحرية من القرن الخامس عشر بُنيت على موقع منارة الإسكندرية القديمة — إحدى عجائب الدنيا السبع."},
+  {id:18,name:"Montaza Palace",arabic:"قصر المنتزه",region:"Alexandria",rating:4.6,visitors:"1.5M+",image:"🌿",price:"15 EGP",hours:"7AM–10PM",color:"#2E7D32",lat:31.2851,lng:30.0168,
+   en:"A grand royal estate spanning 150 acres on the Mediterranean coast with a Turkish–Florentine palace and manicured gardens.",
+   ar:"مقر ملكي فخم يمتد على 150 فداناً على ساحل البحر المتوسط بقصر تركي فلوريني وحدائق شاسعة."},
+  {id:19,name:"Ras Mohammed Park",arabic:"محمية رأس محمد",region:"Sinai",rating:4.9,visitors:"500K+",image:"🐠",price:"75 EGP",hours:"8AM–4PM",color:"#0077B6",lat:27.7292,lng:34.2453,
+   en:"Egypt's first national park at the tip of Sinai — world-class coral reefs and crystal-clear waters for divers and snorkellers.",
+   ar:"أول متنزه وطني في مصر عند طرف سيناء — شعاب مرجانية عالمية ومياه صافية لهواة الغوص والسنوركل."},
+  {id:20,name:"Saint Catherine's Monastery",arabic:"دير سانت كاترين",region:"Sinai",rating:4.8,visitors:"200K+",image:"⛪",price:"100 EGP",hours:"9AM–12PM",color:"#8B7355",lat:28.5566,lng:33.9757,
+   en:"The world's oldest continuously operating Christian monastery, built in the 6th century at the foot of Mount Sinai. A UNESCO World Heritage Site.",
+   ar:"أقدم دير مسيحي لا يزال يعمل في العالم، بُني في القرن السادس عند سفح جبل سيناء. موقع تراث عالمي."},
+  {id:21,name:"Sharm El Sheikh",arabic:"شرم الشيخ",region:"Sinai",rating:4.8,visitors:"8M+",image:"🏖️",price:"Varies",hours:"All Day",color:"#0096C7",lat:27.9158,lng:34.3300,
+   en:"World-renowned resort with the finest beaches and diving on earth — warm crystal Red Sea waters attracting millions every year.",
+   ar:"منتجع ذو شهرة عالمية بأرقى الشواطئ والغوص — مياه البحر الأحمر الدافئة الصافية تجذب ملايين سنوياً."},
+  {id:22,name:"Hurghada",arabic:"الغردقة",region:"Hurghada",rating:4.7,visitors:"6M+",image:"🌅",price:"Varies",hours:"All Day",color:"#0288D1",lat:27.2579,lng:33.8116,
+   en:"A lively Red Sea resort with year-round sunshine and Egypt's best water sports — glass-bottom boats, parasailing and dolphins.",
+   ar:"منتجع نابض على البحر الأحمر مع شمس طوال العام وأفضل الرياضات المائية — قوارب زجاجية وتزلج ودلافين."},
+  {id:23,name:"White Desert",arabic:"الصحراء البيضاء",region:"Farafra",rating:4.9,visitors:"200K+",image:"🏜️",price:"50 EGP",hours:"All Day",color:"#B0C4DE",lat:27.3516,lng:28.2674,
+   en:"A surreal moonscape of wind-sculpted chalk-white rocks from golden sands — camping overnight under the stars is magical.",
+   ar:"منظر خيالي من تكوينات صخرية جيرية بيضاء نحتها الريح — التخييم ليلاً تحت النجوم ساحر."},
+  {id:24,name:"Siwa Oasis",arabic:"واحة سيوة",region:"Siwa",rating:4.9,visitors:"150K+",image:"🌴",price:"Free",hours:"All Day",color:"#588157",lat:29.2033,lng:25.5195,
+   en:"A remote paradise of date palms and salt lakes in the Western Desert — home to the Oracle Temple visited by Alexander the Great.",
+   ar:"جنة نائية من النخيل والبحيرات الملحية في الصحراء الغربية — تضم معبد أوراكل الذي زاره الإسكندر الأكبر."},
+  {id:25,name:"Dahab Blue Hole",arabic:"البحر الأزرق دهب",region:"Sinai",rating:4.8,visitors:"300K+",image:"🤿",price:"Free",hours:"All Day",color:"#0350A0",lat:28.5707,lng:34.5426,
+   en:"A world-famous diving spot — a natural sinkhole dropping 130 metres into the Red Sea with breathtaking coral gardens.",
+   ar:"موقع غوص ذو شهرة عالمية — حفرة طبيعية تنحدر 130 متراً في البحر الأحمر مع حدائق مرجانية رائعة."},
+];
+
+const restaurants = [
+  {id:1,name:"Koshary El Tahrir",arabic:"كشري التحرير",region:"Cairo",cuisine:"Street Food",rating:4.9,price:"$",image:"🍲",
+   en:"Cairo's most iconic koshary spot. Rice, lentils, pasta and crispy onions in spiced tomato sauce — Egypt's national dish at its best.",
+   ar:"مؤسسة الكشري الأشهر في القاهرة. أرز وعدس ومعكرونة وبصل مقرمش مع صلصة الطماطم المتبلة — الطبق الوطني في أفضل حالاته."},
+  {id:2,name:"Sequoia",arabic:"سيكويا",region:"Cairo",cuisine:"Mediterranean",rating:4.7,price:"$$$",image:"🌊",
+   en:"A landmark open-air restaurant above the Nile at Zamalek Island tip. Fresh seafood and mezze with Cairo's most romantic sunset.",
+   ar:"مطعم في الهواء الطلق فوق النيل على رأس جزيرة الزمالك. مأكولات بحرية طازجة ومزة مع أجمل غروب في القاهرة."},
+  {id:3,name:"El-Fishawy Café",arabic:"قهوة الفيشاوي",region:"Cairo",cuisine:"Café & Sweets",rating:4.8,price:"$",image:"☕",
+   en:"The oldest café in Cairo open since 1773, inside Khan El Khalili. Sweet mint tea on antique brass chairs amid the bustling bazaar.",
+   ar:"أقدم مقهى في القاهرة مفتوح منذ 1773 داخل خان الخليلي. شاي بالنعناع على كراسٍ نحاسية عتيقة وسط حركة السوق."},
+  {id:4,name:"El Abd Bakery",arabic:"حلويات العبد",region:"Cairo",cuisine:"Pastries",rating:4.9,price:"$",image:"🥐",
+   en:"A beloved Cairo institution since 1950. Famous for konafa, baklava and feteer meshaltet — flaky Egyptian pancakes with cream or honey.",
+   ar:"مؤسسة قاهرية محبوبة منذ 1950. مشهورة بالكنافة والبقلاوا والفطير المشلتت المحشو بالقشطة أو العسل."},
+  {id:5,name:"Abou El Sid",arabic:"أبو السيد",region:"Cairo",cuisine:"Traditional Egyptian",rating:4.7,price:"$$",image:"🥘",
+   en:"Classic Egyptian home cooking in a nostalgic 1940s atmosphere. Try the molokhia, stuffed pigeon or slow-cooked hawawshi.",
+   ar:"طبخ منزلي مصري كلاسيكي في أجواء نوستالجية من الأربعينيات. جرّب الملوخية أو الحمام المحشي أو الهوواشي."},
+  {id:6,name:"Kebdet El Prince",arabic:"كبدة الأمير",region:"Cairo",cuisine:"Street Food",rating:4.8,price:"$",image:"🥙",
+   en:"A legendary downtown Cairo street-food spot. Sizzling liver sandwiches made fresh to order — cheap, delicious and very Egyptian.",
+   ar:"مؤسسة أسطورية لطعام الشارع في وسط البلد. ساندويتشات كبدة ساخنة طازجة — رخيصة ولذيذة ومصرية جداً."},
+  {id:7,name:"Naguib Mahfouz Café",arabic:"مطعم نجيب محفوظ",region:"Cairo",cuisine:"Egyptian & Oriental",rating:4.6,price:"$$",image:"📖",
+   en:"Named after Egypt's Nobel novelist, inside Khan El Khalili. Classic Egyptian mezze and grills in a richly decorated setting.",
+   ar:"سُمِّي على اسم الروائي المصري الحائز على نوبل داخل خان الخليلي. مزة وشوايات مصرية كلاسيكية في ديكور فاخر."},
+  {id:8,name:"Sofra Restaurant",arabic:"مطعم سفرة",region:"Luxor",cuisine:"Upper Egyptian",rating:4.8,price:"$$",image:"🏡",
+   en:"A charming 1930s house near Luxor Temple serving authentic Upper Egyptian cuisine — slow-cooked lamb, local bread and Nile fish.",
+   ar:"منزل رائع من الثلاثينيات قرب معبد الأقصر يقدم المطبخ الأصيل — ضأن مطبوخ ببطء وخبز محلي وسمك النيل."},
+  {id:9,name:"Al Sahaby Lane",arabic:"زقاق الصحابي",region:"Luxor",cuisine:"Egyptian & International",rating:4.7,price:"$$",image:"🌃",
+   en:"A rooftop restaurant overlooking illuminated Luxor Temple at night. Mix of Egyptian and international dishes with stunning views.",
+   ar:"مطعم على السطح يطل على معبد الأقصر المضاء ليلاً بمناظر مذهلة. مزيج من الأطباق المصرية والدولية."},
+  {id:10,name:"Fish Market Alex",arabic:"سوق السمك الإسكندرية",region:"Alexandria",cuisine:"Seafood",rating:4.8,price:"$$",image:"🦞",
+   en:"Choose your fresh fish from the display then have it grilled, fried or baked. The freshest catch in a lively harbour setting.",
+   ar:"اختر سمكك الطازج من العرض ثم اطلب طريقة الطبخ التي تفضلها. أطازج صيد في أجواء الميناء النابضة."},
+  {id:11,name:"Qadoura Seafood",arabic:"مطعم قدورة",region:"Alexandria",cuisine:"Seafood",rating:4.7,price:"$$",image:"🦐",
+   en:"One of Alexandria's most famous seafood restaurants shaped like a fish. Pick live prawns, squid and crabs from the tanks.",
+   ar:"أحد أشهر مطاعم المأكولات البحرية في الإسكندرية. اختر الروبيان والكالامار والسرطان الحي من الأحواض."},
+  {id:12,name:"El Kababgy",arabic:"الكبابجي",region:"Hurghada",cuisine:"Egyptian Grills",rating:4.6,price:"$$",image:"🔥",
+   en:"Hurghada's go-to for Egyptian grills. Spiced kofta, juicy kebabs, grilled chicken and fresh bread from a clay oven.",
+   ar:"الوجهة المفضلة في الغردقة للشواء المصري. كفتة متبلة وكباب طري ودجاج مشوي وخبز طازج من الفرن الطيني."},
+  {id:13,name:"Farsha Café",arabic:"مقهى فرشة",region:"Sinai",cuisine:"Café & Shisha",rating:4.7,price:"$",image:"🪔",
+   en:"A magical open-air café in Sharm perched on a clifftop above the Red Sea. Cushions, lanterns, coffee and shisha at sunset.",
+   ar:"مقهى في الهواء الطلق في شرم على جرف فوق البحر الأحمر. وسائد وفوانيس وقهوة وشيشة عند الغروب."},
+  {id:14,name:"Bella Vista",arabic:"بيلا فيستا",region:"Hurghada",cuisine:"Mediterranean",rating:4.5,price:"$$$",image:"🍽️",
+   en:"Upscale waterfront restaurant in Hurghada with panoramic Red Sea views. Fresh seafood, Italian pasta and Mediterranean mezze.",
+   ar:"مطعم فاخر على الواجهة البحرية في الغردقة بمناظر بانورامية للبحر الأحمر. مأكولات بحرية ومعكرونة إيطالية ومزة."},
+];
+
+const placeRegions = ["All","Cairo","Luxor","Aswan","Alexandria","Sinai","Hurghada","Farafra","Siwa"];
+const restRegions  = ["All","Cairo","Luxor","Alexandria","Hurghada","Sinai"];
+
+// ── STATE ─────────────────────────────────────────────────────────
+let lang="en", curTab="explore", placeReg="All", restReg="All";
+let mapReg="All", searchQ="", selPlace=null, selRest=null;
+let map=null, markersArr=[], userPin=null, routeLine=null;
+let userPos=null, gpsStatus="idle", activePopup=null;
+
+const isAr=()=>lang==="ar";
+const gold="#C9A84C";
+
+function t(en,ar){return isAr()?ar:en;}
+
+// ── CANVAS BG ─────────────────────────────────────────────────────
+(function initCanvas(){
+  const canvas=document.getElementById("bg");
+  const ctx=canvas.getContext("2d");
+  function resize(){canvas.width=canvas.offsetWidth;canvas.height=canvas.offsetHeight;}
+  resize(); window.addEventListener("resize",resize);
+  const G=["𓂀","𓆣","𓋹","𓁹","𓂋","𓆙","𓃒","𓅃","𓆑","𓇳","𓀭","𓃀","𓄿"];
+  const pts=Array.from({length:15},(_,i)=>({x:Math.random()*430,y:Math.random()*900+100,s:0.3+Math.random()*0.45,g:G[i%G.length],sz:11+Math.random()*9,a:0.04+Math.random()*0.07,d:(Math.random()-.5)*.35}));
+  let T=0;
+  function draw(){
+    const W=canvas.width,H=canvas.height;
+    ctx.clearRect(0,0,W,H);
+    // big pyramid
+    ctx.save();ctx.globalAlpha=0.07+0.02*Math.sin(T*.008);
+    const px=W/2,py=H-20,pw=W*.88;
+    ctx.beginPath();ctx.moveTo(px,py-pw*.55);ctx.lineTo(px+pw/2,py);ctx.lineTo(px-pw/2,py);ctx.closePath();
+    const g=ctx.createLinearGradient(px,py-pw*.55,px,py);g.addColorStop(0,"#F5D98B");g.addColorStop(1,"#8B6914");
+    ctx.fillStyle=g;ctx.fill();ctx.restore();
+    // small pyramid
+    ctx.save();ctx.globalAlpha=0.05+0.015*Math.sin(T*.01+2);
+    const sx=W*.82,sy=140,sw=110;
+    ctx.beginPath();ctx.moveTo(sx,sy-sw*.55);ctx.lineTo(sx+sw/2,sy);ctx.lineTo(sx-sw/2,sy);ctx.closePath();
+    ctx.fillStyle="#C9A84C";ctx.fill();ctx.restore();
+    // eye of horus
+    const ex=W*.18,ey=H*.22+6*Math.sin(T*.012);
+    ctx.save();ctx.globalAlpha=0.09+0.03*Math.sin(T*.012);
+    ctx.strokeStyle="#C9A84C";ctx.lineWidth=1.5;ctx.fillStyle="#C9A84C";
+    ctx.beginPath();ctx.ellipse(ex,ey,36,16,0,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.arc(ex,ey,9,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle="#0A0A0A";ctx.beginPath();ctx.arc(ex,ey,4,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#C9A84C";ctx.beginPath();ctx.moveTo(ex-4,ey+12);ctx.lineTo(ex-10,ey+24);ctx.lineTo(ex-18,ey+22);ctx.stroke();
+    ctx.restore();
+    // ankh
+    const ax=W*.88+8*Math.sin(T*.009+1),ay=H*.42;
+    ctx.save();ctx.globalAlpha=0.08+0.025*Math.sin(T*.009+1);
+    ctx.strokeStyle="#C9A84C";ctx.lineWidth=2.2;
+    ctx.beginPath();ctx.ellipse(ax,ay-18,11,16,0,0,Math.PI*2);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(ax,ay-2);ctx.lineTo(ax,ay+36);ctx.stroke();
+    ctx.beginPath();ctx.moveTo(ax-16,ay+12);ctx.lineTo(ax+16,ay+12);ctx.stroke();
+    ctx.restore();
+    // scarab
+    const scx=W*.12+5*Math.sin(T*.007+3),scy=H*.6;
+    ctx.save();ctx.globalAlpha=0.07+0.02*Math.sin(T*.007+3);
+    ctx.fillStyle="#C9A84C";
+    ctx.beginPath();ctx.ellipse(scx,scy+6,13,17,0,0,Math.PI*2);ctx.fill();
+    ctx.beginPath();ctx.ellipse(scx,scy-12,9,7,0,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle="#C9A84C";ctx.lineWidth=1.2;
+    [[-1,0],[-1,1],[-1,2],[1,0],[1,1],[1,2]].forEach(([s,r])=>{ctx.beginPath();ctx.moveTo(scx+s*13,scy-4+r*8);ctx.lineTo(scx+s*24,scy-10+r*10);ctx.stroke();});
+    ctx.restore();
+    // sun rays
+    ctx.save();ctx.globalAlpha=0.03+0.01*Math.sin(T*.006);
+    for(let i=0;i<9;i++){const a=(-70+i*17)*Math.PI/180;ctx.beginPath();ctx.moveTo(W/2,0);ctx.lineTo(W/2+Math.sin(a)*600,Math.cos(a)*600);ctx.strokeStyle="#C9A84C";ctx.lineWidth=1;ctx.stroke();}
+    ctx.restore();
+    // particles
+    pts.forEach(p=>{p.y-=p.s;p.x+=p.d;if(p.y<-30){p.y=H+20;p.x=Math.random()*W;}
+      ctx.save();ctx.globalAlpha=p.a;ctx.fillStyle="#C9A84C";ctx.font=`${p.sz}px serif`;ctx.fillText(p.g,p.x,p.y);ctx.restore();});
+    T++;requestAnimationFrame(draw);
+  }
+  draw();
+})();
+
+// ── MAP INIT ──────────────────────────────────────────────────────
+function initMap(){
+  if(map)return;
+  map=L.map("map",{center:[26.8206,30.8025],zoom:6});
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+    {attribution:'© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',maxZoom:19}).addTo(map);
+  renderMapMarkers();
+}
+
+function renderMapMarkers(){
+  markersArr.forEach(m=>m.remove()); markersArr=[];
+  const list=mapReg==="All"?places:places.filter(p=>p.region===mapReg);
+  list.forEach(place=>{
+    const icon=L.divIcon({className:"",
+      html:`<div style="width:36px;height:36px;border-radius:50%;background:${place.color};border:3px solid #fff;display:flex;align-items:center;justify-content:center;font-size:16px;box-shadow:0 3px 10px rgba(0,0,0,.5);cursor:pointer;">${place.image}</div>`,
+      iconSize:[36,36],iconAnchor:[18,36]});
+    const m=L.marker([place.lat,place.lng],{icon}).addTo(map)
+      .on("click",()=>{activePopup=place;renderMapPopup();});
+    markersArr.push(m);
+  });
+}
+
+function locateMe(){
+  const btn=document.getElementById("gps-btn");
+  const hint=document.getElementById("map-hint");
+  if(!navigator.geolocation){
+    btn.textContent="❌";
+    if(hint)hint.textContent="GPS غير متاح في هذا المتصفح";
+    return;
+  }
+  btn.textContent="⏳";
+  btn.style.background="rgba(201,168,76,.2)";
+  if(hint)hint.textContent="جاري تحديد موقعك... · Getting your location...";
+  navigator.geolocation.getCurrentPosition(pos=>{
+    userPos={lat:pos.coords.latitude,lng:pos.coords.longitude};
+    btn.textContent="🔵";
+    btn.style.background="#4285F4";
+    btn.style.borderColor="#4285F4";
+    if(hint)hint.textContent="✅ موقعك محدد · اضغط على أي مكان لحساب الطريق";
+    if(userPin)userPin.remove();
+    // Pulsing blue dot like Google Maps
+    const icon=L.divIcon({className:"",
+      html:`<div style="position:relative;width:20px;height:20px">
+        <div style="position:absolute;inset:-8px;border-radius:50%;background:rgba(66,133,244,.2);animation:pulse 2s infinite"></div>
+        <div style="width:20px;height:20px;border-radius:50%;background:#4285F4;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4)"></div>
+      </div>`,
+      iconSize:[20,20],iconAnchor:[10,10]});
+    userPin=L.marker([userPos.lat,userPos.lng],{icon,zIndexOffset:1000}).addTo(map);
+    map.flyTo([userPos.lat,userPos.lng],13,{duration:1.5});
+    gpsStatus="ok";
+    // Add pulse CSS if not already added
+    if(!document.getElementById("pulse-style")){
+      const s=document.createElement("style");
+      s.id="pulse-style";
+      s.textContent="@keyframes pulse{0%,100%{transform:scale(1);opacity:.6}50%{transform:scale(1.5);opacity:.2}}";
+      document.head.appendChild(s);
+    }
+  },err=>{
+    btn.textContent="❌";
+    btn.style.background="#e57373";
+    btn.style.borderColor="#e57373";
+    if(hint)hint.textContent="⚠️ فعّل GPS من الإعدادات وحاول تاني";
+    gpsStatus="error";
+  },{enableHighAccuracy:true,timeout:15000,maximumAge:0});
+}
+
+function haversine(a,b,c,d){const R=6371,x=(c-a)*Math.PI/180,y=(d-b)*Math.PI/180;const e=Math.sin(x/2)**2+Math.cos(a*Math.PI/180)*Math.cos(c*Math.PI/180)*Math.sin(y/2)**2;return R*2*Math.atan2(Math.sqrt(e),Math.sqrt(1-e));}
+
+async function calcRoute(dest){
+  const wrap=document.getElementById("map-popup-wrap");
+  if(!userPos||!map)return;
+  if(routeLine){routeLine.remove();routeLine=null;}
+  const prevHtml=wrap.innerHTML;
+  wrap.innerHTML=prevHtml.replace(/<div class="route-bar"[\s\S]*?<\/div>\s*<\/div>/,"")+"<div style='text-align:center;padding:10px;font-size:12px;color:#C9A84C'>"+t("Calculating route...","جاري حساب المسار...")+"</div>";
+  try{
+    const url=`https://router.project-osrm.org/route/v1/driving/${userPos.lng},${userPos.lat};${dest.lng},${dest.lat}?overview=full&geometries=geojson`;
+    const data=await fetch(url).then(r=>r.json());
+    if(data.code!=="Ok")throw 0;
+    const leg=data.routes[0].legs[0];
+    const coords=data.routes[0].geometry.coordinates.map(([ln,lt])=>[lt,ln]);
+    routeLine=L.polyline(coords,{color:"#C9A84C",weight:5,opacity:.9}).addTo(map);
+    map.fitBounds(routeLine.getBounds(),{padding:[50,50]});
+    const dk=(leg.distance/1000).toFixed(1),dm=Math.round(leg.duration/60);
+    renderMapPopup(dk,dm,"road");
+  }catch{
+    const coords=[[userPos.lat,userPos.lng],[dest.lat,dest.lng]];
+    routeLine=L.polyline(coords,{color:"#C9A84C",weight:4,dashArray:"12,8",opacity:.7}).addTo(map);
+    map.fitBounds(routeLine.getBounds(),{padding:[50,50]});
+    const d=haversine(userPos.lat,userPos.lng,dest.lat,dest.lng);
+    renderMapPopup(d.toFixed(1),Math.round(d/80*60),"estimate");
+  }
+}
+
+function fmtDur(m){if(m<60)return t(`${m} min`,`${m} دقيقة`);const h=Math.floor(m/60),r=m%60;return t(`${h}h${r?` ${r}m`:""}`,`${h} ساعة${r?` ${r} دق`:""}`);}
+
+function renderMapPopup(distKm,durMin,mode){
+  const wrap=document.getElementById("map-popup-wrap");
+  if(!activePopup){wrap.innerHTML="";return;}
+  const p=activePopup;
+  const routeBar=distKm?`
+    <div class="route-bar">
+      <div><div class="route-val" style="color:${gold}">${distKm} km</div><div class="route-lbl">${t("Distance","المسافة")}</div></div>
+      <div style="width:1px;background:rgba(255,255,255,.08)"></div>
+      <div><div class="route-val" style="color:#4CAF7D">${fmtDur(durMin)}</div><div class="route-lbl">${t("Drive time","وقت القيادة")}</div></div>
+      <div style="width:1px;background:rgba(255,255,255,.08)"></div>
+      <div><div class="route-val">🚗</div><div class="route-lbl">${mode==="estimate"?t("Approx","تقريبي"):t("Road","طريق")}</div></div>
+    </div>`:""
+  const dirBtn=userPos
+    ?`<button class="popup-btn" style="background:#C9A84C;color:#0A0A0A;font-size:13px" onclick="calcRoute(activePopup)">🧭 ${t("Get Directions","احسب الطريق")}</button>`
+    :`<button class="popup-btn" style="background:#4285F4;color:#fff;font-size:13px" onclick="locateMe()">📍 ${t("Locate Me First","حدد موقعي أولاً")}</button>`;
+  wrap.innerHTML=`
+    <div class="map-popup" style="border:1px solid ${p.color}44;background:linear-gradient(135deg,rgba(18,18,18,.98) 0%,${p.color}22 100%)">
+      <div class="popup-head">
+        <div class="popup-icon" style="background:${p.color}22;border:1px solid ${p.color}44">${p.image}</div>
+        <div style="flex:1;min-width:0">
+          <div style="font-size:15px;font-weight:${isAr()?600:400};margin-bottom:2px">${isAr()?p.arabic:p.name}</div>
+          <div style="font-size:11px;color:#777">📍 ${p.region} · ⭐ ${p.rating} · 🎟 ${p.price}</div>
+        </div>
+        <button class="popup-close" onclick="closePopup()">✕</button>
+      </div>
+      ${routeBar}
+      <div class="popup-actions">
+        ${dirBtn}
+        <button class="popup-btn" style="background:rgba(255,255,255,.08);color:#ccc" onclick="showPlaceDetail(${p.id})">${t("Details","التفاصيل")}</button>
+      </div>
+    </div>`;
+}
+
+function closePopup(){activePopup=null;if(routeLine){routeLine.remove();routeLine=null;}renderMapPopup();updateMapStatus();}
+function updateMapStatus(){
+  const el=document.getElementById("map-status");
+  if(!el)return;
+  if(activePopup)return;
+  if(gpsStatus==="ok")el.innerHTML=`<span style="color:#4285F4">${t("✅ Location found — tap a place for directions","✅ موقعك محدد — اضغط أي مكان للمسار")}</span>`;
+  else if(gpsStatus==="error")el.innerHTML=`<span style="color:#e57373">${t("⚠️ Could not get your location","⚠️ تعذّر تحديد موقعك")}</span>`;
+  else el.textContent=`${mapReg==="All"?places.length:places.filter(p=>p.region===mapReg).length} ${t("places · tap 📍 for directions","مكان · اضغط 📍 لتحديد موقعك")}`;
+}
+
+// ── RENDER FILTERS ────────────────────────────────────────────────
+function renderFilters(containerId, regs, cur, onClick){
+  const el=document.getElementById(containerId);
+  el.innerHTML=regs.map(r=>`<button class="filter-btn${r===cur?" active":""}" onclick="${onClick}('${r}')">${r==="All"?t("All","الكل"):r}</button>`).join("");
+}
+
+function setPlaceReg(r){placeReg=r;renderExplore();}
+function setRestReg(r){restReg=r;renderRests();}
+function setMapReg(r){mapReg=r;renderMapMarkers();updateMapStatus();}
+
+// ── RENDER EXPLORE ────────────────────────────────────────────────
+function renderExplore(){
+  renderFilters("place-filters",placeRegions,placeReg,"setPlaceReg");
+  document.getElementById("explore-label").textContent=t("Featured Destinations","وجهات مميزة");
+  const q=searchQ.toLowerCase();
+  const list=places.filter(p=>(placeReg==="All"||p.region===placeReg)&&(!q||(p.name.toLowerCase().includes(q)||p.arabic.includes(searchQ)||p.region.toLowerCase().includes(q))));
+  document.getElementById("places-list").innerHTML=list.map(p=>`
+    <div class="card" style="background:linear-gradient(135deg,rgba(14,14,14,.94) 0%,${p.color}1A 100%)" onclick="showPlaceDetail(${p.id})">
+      <div class="card-body">
+        <div class="card-icon" style="background:${p.color}22;border:1px solid ${p.color}44">${p.image}</div>
+        <div style="flex:1;min-width:0">
+          <div class="card-title">${isAr()?p.arabic:p.name}</div>
+          <div class="card-sub">${isAr()?p.name:p.arabic} · ${p.region}</div>
+          <div class="card-desc">${isAr()?p.ar:p.en}</div>
+          <div class="card-meta">
+            <span style="color:${gold};font-size:12px">⭐ ${p.rating}</span>
+            <span style="color:#555;font-size:11px">👥 ${p.visitors}</span>
+            <span style="color:#4CAF7D;font-size:11px">🕐 ${p.hours}</span>
+          </div>
+        </div>
+      </div>
+      <div class="card-footer">
+        <span style="font-size:12px;color:${gold}">🎟 ${p.price}</span>
+        <span style="font-size:11px;color:#444">${t("Details","تفاصيل")} →</span>
+      </div>
+    </div>`).join("");
+}
+
+function showPlaceDetail(id){
+  selPlace=places.find(p=>p.id===id);
+  document.getElementById("view-explore").classList.add("hidden");
+  document.getElementById("view-place-detail").classList.remove("hidden");
+  document.getElementById("place-detail-card").innerHTML=`
+    <div style="border-radius:22px;overflow:hidden;background:linear-gradient(145deg,rgba(14,14,14,.96) 0%,${selPlace.color}2A 100%);border:1px solid ${selPlace.color}33;margin-bottom:14px">
+      <div class="detail-hero" style="background:radial-gradient(ellipse,${selPlace.color}1E 0%,transparent 70%)">${selPlace.image}</div>
+      <div class="detail-body">
+        <div class="detail-title">${isAr()?selPlace.arabic:selPlace.name}</div>
+        <div class="detail-sub">📍 ${selPlace.region}</div>
+        <div class="about-box">
+          <div class="about-label">${t("About","عن المكان")}</div>
+          <div class="about-text">${isAr()?selPlace.ar:selPlace.en}</div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-label">${t("Rating","التقييم")}</div><div class="stat-val">⭐ ${selPlace.rating}</div></div>
+          <div class="stat-box"><div class="stat-label">${t("Entry","الدخول")}</div><div class="stat-val">🎟 ${selPlace.price}</div></div>
+          <div class="stat-box"><div class="stat-label">${t("Hours","المواعيد")}</div><div class="stat-val">🕐 ${selPlace.hours}</div></div>
+          <div class="stat-box"><div class="stat-label">${t("Visitors/yr","زوار/سنة")}</div><div class="stat-val">👥 ${selPlace.visitors}</div></div>
+        </div>
+      </div>
+    </div>
+    <button class="gold-btn" onclick="goToMap(${selPlace.id})">📍 ${t("View on Map","عرض على الخريطة")}</button>`;
+}
+
+function goToMap(id){
+  const p=places.find(x=>x.id===id);
+  switchTab("map");
+  setTimeout(()=>{activePopup=p;map.flyTo([p.lat,p.lng],14,{duration:1.4});renderMapPopup();},400);
+}
+
+function backToExplore(){
+  document.getElementById("view-place-detail").classList.add("hidden");
+  document.getElementById("view-explore").classList.remove("hidden");
+}
+
+// ── RENDER RESTAURANTS ────────────────────────────────────────────
+function renderRests(){
+  renderFilters("rest-filters",restRegions,restReg,"setRestReg");
+  document.getElementById("rest-label").textContent=t("Restaurants","المطاعم");
+  const q=searchQ.toLowerCase();
+  const list=restaurants.filter(r=>(restReg==="All"||r.region===restReg)&&(!q||(r.name.toLowerCase().includes(q)||r.arabic.includes(searchQ)||r.region.toLowerCase().includes(q))));
+  document.getElementById("rests-list").innerHTML=list.map(r=>`
+    <div class="card" style="background:linear-gradient(135deg,rgba(14,14,14,.94) 0%,rgba(201,168,76,.1) 100%)" onclick="showRestDetail(${r.id})">
+      <div class="card-body">
+        <div class="card-icon" style="background:rgba(201,168,76,.12);border:1px solid rgba(201,168,76,.25)">${r.image}</div>
+        <div style="flex:1;min-width:0">
+          <div class="card-title">${isAr()?r.arabic:r.name}</div>
+          <div class="card-sub">${isAr()?r.name:r.arabic} · ${r.region}</div>
+          <div class="card-desc">${isAr()?r.ar:r.en}</div>
+          <div class="card-meta">
+            <span style="color:${gold};font-size:12px">⭐ ${r.rating}</span>
+            <span style="color:#4CAF7D;font-size:11px">${r.price}</span>
+            <span style="color:#666;font-size:11px">${r.cuisine}</span>
+          </div>
+        </div>
+      </div>
+    </div>`).join("");
+}
+
+function showRestDetail(id){
+  selRest=restaurants.find(r=>r.id===id);
+  document.getElementById("view-restaurants").classList.add("hidden");
+  document.getElementById("view-rest-detail").classList.remove("hidden");
+  document.getElementById("rest-detail-card").innerHTML=`
+    <div style="border-radius:22px;overflow:hidden;background:linear-gradient(145deg,rgba(14,14,14,.96) 0%,rgba(201,168,76,.12) 100%);border:1px solid rgba(201,168,76,.25);margin-bottom:14px">
+      <div class="detail-hero" style="font-size:58px;height:130px;background:radial-gradient(ellipse,rgba(201,168,76,.14) 0%,transparent 70%)">${selRest.image}</div>
+      <div class="detail-body">
+        <div class="detail-title">${isAr()?selRest.arabic:selRest.name}</div>
+        <div class="detail-sub">📍 ${selRest.region} · ${selRest.cuisine}</div>
+        <div class="about-box">
+          <div class="about-label">${t("About","عن المطعم")}</div>
+          <div class="about-text">${isAr()?selRest.ar:selRest.en}</div>
+        </div>
+        <div class="stats-grid">
+          <div class="stat-box"><div class="stat-label">${t("Rating","التقييم")}</div><div class="stat-val">⭐ ${selRest.rating}</div></div>
+          <div class="stat-box"><div class="stat-label">${t("Price","السعر")}</div><div class="stat-val" style="color:${gold}">${selRest.price}</div></div>
+        </div>
+      </div>
+    </div>`;
+}
+
+function backToRests(){
+  document.getElementById("view-rest-detail").classList.add("hidden");
+  document.getElementById("view-restaurants").classList.remove("hidden");
+}
+
+// ── TABS ──────────────────────────────────────────────────────────
+function switchTab(tab){
+  curTab=tab;
+  ["explore","restaurants","map"].forEach(k=>{
+    document.getElementById(`tab-${k}`).classList.toggle("active",k===tab);
+    const v1=document.getElementById(`view-${k}`);
+    if(v1)v1.classList.toggle("hidden",k!==tab);
+  });
+  document.getElementById("view-place-detail").classList.add("hidden");
+  document.getElementById("view-rest-detail").classList.add("hidden");
+  if(tab==="explore")renderExplore();
+  if(tab==="restaurants")renderRests();
+  if(tab==="map"){
+    setTimeout(()=>{
+      initMap();
+      renderMapMarkers();
+      renderFilters("map-filters",["All","Cairo","Luxor","Aswan","Alexandria","Sinai","Hurghada","Farafra","Siwa"],mapReg,"setMapReg");
+      updateMapStatus();
+    },50);
+  }
+}
+
+// ── SEARCH ────────────────────────────────────────────────────────
+function onSearch(){
+  searchQ=document.getElementById("search").value;
+  if(curTab==="explore")renderExplore();
+  if(curTab==="restaurants")renderRests();
+}
+
+// ── LANGUAGE ─────────────────────────────────────────────────────
+function toggleLang(){
+  lang=lang==="en"?"ar":"en";
+  document.documentElement.dir=isAr()?"rtl":"ltr";
+  document.body.style.fontFamily=isAr()?"'Cairo',sans-serif":"'Cormorant Garamond',serif";
+  document.getElementById("app-name").textContent=t("MISR","مصر");
+  document.getElementById("app-tag").textContent=t("Discover Egypt","اكتشف مصر");
+  document.getElementById("lang-btn").textContent=t("عربي","English");
+  document.getElementById("hero1").textContent=t("3,000 Years of","٣٠٠٠ سنة من التاريخ");
+  document.getElementById("hero2").textContent=t("living history","في متناول يدك");
+  document.getElementById("t-explore").textContent=t("Explore","استكشف");
+  document.getElementById("t-restaurants").textContent=t("Restaurants","مطاعم");
+  document.getElementById("t-map").textContent=t("Map","خريطة");
+  document.getElementById("search").placeholder=t("Search places, cities...","ابحث عن أماكن، مدن...");
+  document.getElementById("footer-txt").textContent=t("MISR — Discover Egypt","ميسر — كشف مصر");
+  // search icon reposition
+  const si=document.querySelector(".search-icon");
+  si.style.left=isAr()?"auto":"14px"; si.style.right=isAr()?"14px":"auto";
+  const sb=document.querySelector(".search-box");
+  sb.style.padding=isAr()?"11px 42px 11px 14px":"11px 14px 11px 42px";
+  switchTab(curTab);
+}
+
+// ── BOOT ─────────────────────────────────────────────────────────
+renderExplore();
+</script>
+</body>
+</html>
